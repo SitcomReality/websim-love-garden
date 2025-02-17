@@ -1,0 +1,199 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Love Garden</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(120deg, #f5d5e0, #f0f7da);
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Arial Rounded MT Bold', Arial, sans-serif;
+        }
+
+        #garden {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        .flower {
+            position: absolute;
+            cursor: pointer;
+            transition: all 0.8s ease-out;
+            transform-origin: center bottom;
+        }
+
+        .flower.bloom {
+            transform: scale(1.8);
+            opacity: 0;
+        }
+
+        #score {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            font-size: 2em;
+            color: #e91e63;
+            text-shadow: 1px 1px 2px white;
+        }
+
+        .victory-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            animation: fadeIn 1s forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .victory-message {
+            font-size: 3em;
+            color: #e91e63;
+            text-align: center;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .hearts {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="score">0</div>
+    <div id="garden"></div>
+    <div class="victory-overlay">
+        <div class="victory-message">
+            🌹 My Love Blooms Eternal 🌹<br>
+            Every petal clicked is a heartbeat,<br>
+            Every bloom a testament to our love.<br>
+            You're my forever garden.
+        </div>
+    </div>
+
+    <script>
+        const FLOWER_TYPES = {
+            rose: { points: 10, class: 'rose', spawnChance: 0.3 },
+            sunflower: { points: 5, class: 'sunflower', spawnChance: 0.5 },
+            heart: { points: 20, class: 'heart', spawnChance: 0.2 }
+        };
+
+        let score = 0;
+        let multiplier = 1;
+        const TARGET_SCORE = 1000;
+
+        function createFlower(type) {
+            const flower = document.createElement('div');
+            flower.className = `flower ${type.class}`;
+            
+            const svgNS = "http://www.w3.org/2000/svg";
+            const svg = document.createElementNS(svgNS, "svg");
+            svg.setAttribute("width", "80");
+            svg.setAttribute("height", "80");
+            svg.setAttribute("viewBox", "0 0 24 24");
+            
+            const path = document.createElementNS(svgNS, "path");
+            path.setAttribute("fill", type === FLOWER_TYPES.heart ? '#ff4081' : 
+                type === FLOWER_TYPES.rose ? '#e91e63' : '#ffeb3b');
+                
+            path.setAttribute("d", type === FLOWER_TYPES.heart ?
+                "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" :
+                type === FLOWER_TYPES.rose ?
+                "M12 4.44c1.33-2.11 4.5-2.57 6.5-.5 1.5 1.5 1.5 4 0 5.5l-6.5 6.5-6.5-6.5c-1.5-1.5-1.5-4 0-5.5 2-2.07 5.17-1.61 6.5.5z" :
+                "M12,24c-5.5,0-10-4.5-10-10S6.5,4,12,4s10,4.5,10,10S17.5,24,12,24z M12,7c-3.9,0-7,3.1-7,7s3.1,7,7,7s7-3.1,7-7S15.9,7,12,7z"
+            );
+            
+            svg.appendChild(path);
+            flower.appendChild(svg);
+            
+            flower.style.top = `${Math.random() * 90}vh`;
+            flower.style.left = `${Math.random() * 90}vw`;
+            
+            flower.addEventListener('click', () => {
+                score += type.points * multiplier;
+                document.getElementById('score').textContent = score;
+                flower.classList.add('bloom');
+                
+                if (type === FLOWER_TYPES.sunflower) {
+                    multiplier = 2;
+                    setTimeout(() => multiplier = 1, 2000);
+                }
+                
+                if (type === FLOWER_TYPES.heart) {
+                    showRomanticMessage();
+                }
+                
+                setTimeout(() => {
+                    flower.remove();
+                    spawnRandomFlower();
+                }, 800);
+                
+                if (score >= TARGET_SCORE) showVictory();
+            });
+
+            return flower;
+        }
+
+        function spawnRandomFlower() {
+            const rand = Math.random();
+            let type;
+            
+            if (rand < FLOWER_TYPES.heart.spawnChance) type = FLOWER_TYPES.heart;
+            else if (rand < FLOWER_TYPES.heart.spawnChance + FLOWER_TYPES.rose.spawnChance) type = FLOWER_TYPES.rose;
+            else type = FLOWER_TYPES.sunflower;
+
+            document.getElementById('garden').appendChild(createFlower(type));
+        }
+
+        function showRomanticMessage() {
+            const messages = [
+                "You're my sunshine 🌞",
+                "My heart blossoms for you 💖",
+                "Eternally Yours 🌹",
+                "Love Grows Here 🌱"
+            ];
+            const msg = document.createElement('div');
+            msg.textContent = messages[Math.floor(Math.random() * messages.length)];
+            msg.style.position = 'absolute';
+            msg.style.color = '#e91e63';
+            msg.style.animation = 'fadeIn 1s, floatUp 2s';
+            document.body.appendChild(msg);
+            setTimeout(() => msg.remove(), 2000);
+        }
+
+        function showVictory() {
+            document.querySelector('.victory-overlay').style.display = 'flex';
+            confetti({
+                particleCount: 100,
+                spread: 70,
+                origin: { y: 0.6 }
+            });
+        }
+
+        // Initialize garden with 10 flowers
+        Array.from({ length: 10 }).forEach(spawnRandomFlower);
+    </script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
